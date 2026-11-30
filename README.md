@@ -57,22 +57,25 @@ Playwright tests cover the following user workflows:
 
 ```text
 sports-booking-system/
-├── main.py
-├── database.py
-├── models.py
-├── create_tables.py
-├── sports_booking.db
+├── docs/
+│   ├── test_cases.md
+│   └── test_report.md
 ├── static/
 │   └── index.html
 ├── tests/
 │   ├── conftest.py
 │   └── test_venues.py
 ├── ui_tests/
-│   ├── test_booking_ui.py
 │   ├── test_booking_conflict_ui.py
+│   ├── test_booking_ui.py
 │   └── test_cancel_booking_ui.py
-├── .venv/
-└── README.md
+├── .gitignore
+├── README.md
+├── create_tables.py
+├── database.py
+├── main.py
+├── models.py
+└── requirements.txt
 ```
 
 ## 6. Setup and Installation
