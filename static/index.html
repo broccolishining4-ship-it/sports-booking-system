@@ -1,0 +1,225 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>体育场馆预约系统</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f5f7fa;
+        }
+
+        h1, h2 {
+            color: #333;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        label {
+            display: block;
+            margin-top: 12px;
+        }
+
+        input, select, button {
+            padding: 8px;
+            margin-top: 5px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .booking {
+            border-bottom: 1px solid #ddd;
+            padding: 12px 0;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>体育场馆预约系统</h1>
+
+<div class="card">
+    <h2>创建预约</h2>
+
+    <form id="bookingForm">
+        <label>
+            用户 ID
+            <input type="number" id="userId" value="1001" required>
+        </label>
+
+        <label>
+            场馆
+            <select id="venueId" required></select>
+        </label>
+
+        <label>
+            预约日期
+            <input type="date" id="bookingDate" required>
+        </label>
+
+        <label>
+            开始时间
+            <input type="time" id="startTime" required>
+        </label>
+
+        <label>
+            结束时间
+            <input type="time" id="endTime" required>
+        </label>
+
+        <button type="submit">提交预约</button>
+    </form>
+
+    <div id="message"></div>
+</div>
+
+<div class="card">
+    <h2>预约列表</h2>
+    <button onclick="loadBookings()">刷新列表</button>
+    <div id="bookingList"></div>
+</div>
+
+<script>
+    const API = "";
+
+    // 初始化日期为今天
+    document.getElementById("bookingDate").value =
+        new Date().toISOString().split("T")[0];
+
+    // 加载场馆列表
+    async function loadVenues() {
+        const response = await fetch(`${API}/venues`);
+        const result = await response.json();
+
+        const venues = Array.isArray(result)
+            ? result
+            : result.data;
+
+        const select = document.getElementById("venueId");
+
+        select.innerHTML = "";
+
+        venues.forEach(venue => {
+            const option = document.createElement("option");
+
+            option.value = venue.id;
+            option.textContent = `${venue.name} (${venue.status})`;
+
+            if (venue.status !== "open") {
+                option.disabled = true;
+            }
+
+            select.appendChild(option);
+        });
+    }
+
+    // 创建预约
+    document.getElementById("bookingForm")
+        .addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const bookingData = {
+            user_id: Number(document.getElementById("userId").value),
+            venue_id: Number(document.getElementById("venueId").value),
+            booking_date: document.getElementById("bookingDate").value,
+            start_time: document.getElementById("startTime").value,
+            end_time: document.getElementById("endTime").value
+        };
+
+        const response = await fetch(`${API}/bookings`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(bookingData)
+        });
+
+        const result = await response.json();
+
+        const message = document.getElementById("message");
+
+        if (response.ok) {
+            message.textContent = "预约成功！";
+            message.style.color = "green";
+
+            await loadBookings();
+        } else {
+            message.textContent = result.detail || "预约失败";
+            message.style.color = "red";
+        }
+    });
+
+    // 加载预约列表
+    async function loadBookings() {
+        const response = await fetch(`${API}/bookings`);
+        const result = await response.json();
+
+        const bookings = result.data || [];
+        const list = document.getElementById("bookingList");
+
+        list.innerHTML = "";
+
+        bookings.forEach(booking => {
+            const item = document.createElement("div");
+            item.className = "booking";
+
+            item.innerHTML = `
+                <p>预约 ID：${booking.id}</p>
+                <p>用户 ID：${booking.user_id}</p>
+                <p>场馆 ID：${booking.venue_id}</p>
+                <p>日期：${booking.booking_date}</p>
+                <p>时间：${booking.start_time} - ${booking.end_time}</p>
+                <button onclick="cancelBooking(${booking.id})">
+                    取消预约
+                </button>
+            `;
+
+            list.appendChild(item);
+        });
+    }
+
+    // 取消预约
+    async function cancelBooking(bookingId) {
+        const response = await fetch(`${API}/bookings/${bookingId}`, {
+            method: "DELETE"
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+            document.getElementById("message").textContent =
+                "预约取消成功！";
+
+            document.getElementById("message").style.color = "green";
+
+            await loadBookings();
+        } else {
+            document.getElementById("message").textContent =
+                result.detail || "取消失败";
+        }
+    }
+
+    // 页面加载时初始化
+    loadVenues();
+    loadBookings();
+</script>
+
+</body>
+</html>
